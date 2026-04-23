@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatusAtendimento {
+  AGENDADA
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+model Cliente {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  telefone  String?
+  email     String   @unique
+  status    Int      @default(1)
+  pets      Pet[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Pet {
+  id           Int           @id @default(autoincrement())
+  nome         String
+  especie      String
+  raca         String?
+  data_nasc    DateTime?
+  sexo         String?
+  cliente_id   Int
+  status       Int           @default(1)
+  cliente      Cliente       @relation(fields: [cliente_id], references: [id])
+  atendimentos Atendimento[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cliente_id, nome])
+}
+
+model Servico {
+  id               Int           @id @default(autoincrement())
+  nome             String        @unique
+  preco_base       Float
+  duracao_estimada Int
+  status           Int           @default(1)
+  atendimentos     Atendimento[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model Veterinario {
+  id            Int           @id @default(autoincrement())
+  nome          String
+  crmv          String        @unique
+  especialidade String
+  status        Int           @default(1)
+  atendimentos  Atendimento[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Atendimento {
+  id             Int               @id @default(autoincrement())
+  pet_id         Int
+  servico_id     Int
+  veterinario_id Int
+  data           DateTime
+  preco_final    Float
+  status         StatusAtendimento @default(AGENDADA)
+
+  pet         Pet         @relation(fields: [pet_id], references: [id])
+  servico     Servico     @relation(fields: [servico_id], references: [id])
+  veterinario Veterinario @relation(fields: [veterinario_id], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([pet_id, servico_id, data])
+}
